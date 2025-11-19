@@ -1,0 +1,39 @@
+---
+# ===============================
+# Nginx Setup for StockKeeper
+# ===============================
+
+- name: Ensure nginx log directory exists for env/project
+  file:
+    path: "/var/log/nginx/{{ env_name }}/{{ project_name }}"
+    state: directory
+    owner: www-data
+    group: www-data
+    mode: '0755'
+    recurse: yes
+
+- name: Render nginx config from template
+  template:
+    src: nginx.conf.j2
+    dest: "/etc/nginx/sites-available/{{ project_name }}.conf"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Enable nginx site (symlink)
+  file:
+    src: "/etc/nginx/sites-available/{{ project_name }}.conf"
+    dest: "/etc/nginx/sites-enabled/{{ project_name }}.conf"
+    state: link
+    force: yes
+
+- name: Test nginx configuration
+  command: nginx -t
+  register: nginx_test
+  changed_when: false
+  failed_when: nginx_test.rc != 0
+
+- name: Reload nginx to apply new configuration
+  service:
+    name: nginx
+    state: reloaded

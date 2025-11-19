@@ -1,0 +1,98 @@
+# ===============================
+# Frontend Deployment Tasks
+# ===============================
+
+- name: Ensure frontend_root exists
+  file:
+    path: "{{ frontend_root }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Ensure /home/{{ ansible_user }}/.ssh exists
+  file:
+    path: "/home/{{ ansible_user }}/.ssh"
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: '0700'
+
+- name: Write temporary deploy key for frontend git clone
+  copy:
+    content: "{{ deploy_private_key | trim }}"
+    dest: "/home/{{ ansible_user }}/.ssh/deploy_key_frontend"
+    owner: "{{ ansible_user }}"
+    mode: '0600'
+
+- name: Ensure known_hosts contains github.com if provided
+  known_hosts:
+    name: github.com
+    key: "{{ git_ssh_known_hosts | default(omit) }}"
+  when: git_ssh_known_hosts is defined
+
+- name: Clone frontend repository using SSH key
+  git:
+    repo: "{{ frontend_repo }}"
+    dest: "{{ frontend_root }}/repo"
+    version: "{{ git_branch }}"
+    key_file: "/home/{{ ansible_user }}/.ssh/deploy_key_frontend"
+    accept_hostkey: yes
+  become_user: "{{ ansible_user }}"
+
+- name: Install frontend dependencies (npm ci)
+  npm:
+    path: "{{ frontend_root }}/repo"
+    production: no
+    state: present
+  become_user: "{{ ansible_user }}"
+
+- name: Build frontend (npm run build)
+  command: npm run build
+  args:
+    chdir: "{{ frontend_root }}/repo"
+  become_user: "{{ ansible_user }}"
+
+- name: Ensure current build directory exists
+  file:
+    path: "{{ frontend_root }}/current"
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Move build into current on host
+  command: rsync -a --delete {{ frontend_root }}/repo/build/ {{ frontend_root }}/current/
+  args:
+    creates: "{{ frontend_root }}/current/index.html"
+  become_user: "{{ ansible_user }}"
+
+- name: Create pm2 ecosystem file for frontend
+  template:
+    src: pm2-ecosystem.config.js.j2
+    dest: "{{ frontend_root }}/ecosystem.config.js"
+    owner: "{{ app_user }}"
+    mode: '0644'
+
+- name: Install pm2 globally
+  npm:
+    name: pm2
+    global: yes
+    state: present
+
+- name: Start frontend with pm2
+  command: pm2 start ecosystem.config.js --env {{ env_name }}
+  args:
+    chdir: "{{ frontend_root }}"
+  register: pm2start
+  changed_when: "'online' in pm2start.stdout or pm2start.rc == 0"
+
+- name: Setup pm2 startup script
+  command: pm2 startup systemd -u {{ ansible_user }} --hp /home/{{ ansible_user }}
+  register: pm2startup
+  changed_when: "'[sudo] password' not in pm2startup.stdout"
+
+- name: Save pm2 process list
+  command: pm2 save
+
+- name: Remove temporary frontend deploy key
+  file:
+    path: "/home/{{ ansible_user }}/.ssh/deploy_key_frontend"
+    state: absent

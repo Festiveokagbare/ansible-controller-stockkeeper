@@ -1,0 +1,3 @@
+secrets/
+inventories/group_vars/all/vault.yml
+*.pem

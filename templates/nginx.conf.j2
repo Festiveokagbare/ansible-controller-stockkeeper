@@ -1,0 +1,11 @@
+# HTTP block - forces redirect to HTTPS
+server {
+    listen 80;
+    server_name {{ domain_name }};
+
+    access_log /var/log/nginx/{{ env_name }}/{{ project_name }}/access.log;
+    error_log  /var/log/nginx/{{ env_name }}/{{ project_name }}/error.log;
+
+    # Redirect all HTTP traffic to HTTPS
+    return 301 https://$host$request_uri;
+}

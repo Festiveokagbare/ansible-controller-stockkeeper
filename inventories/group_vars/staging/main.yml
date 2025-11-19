@@ -1,0 +1,14 @@
+env_name: staging
+project_name: stockkeeper
+domain_name: 98.89.29.122
+certbot_email: festiveokotieboh@gmail.com
+git_branch: staging
+frontend_repo: https://github.com/hngprojects/stock-keeping-app-FE
+backend_repo: https://github.com/hngprojects/stock-keeping-app-BE
+frontend_port: 3000
+backend_port: 8080
+frontend_root: /var/www/{{ project_name }}/frontend
+backend_root: /var/www/{{ project_name }}/backend
+cloudwatch_env: staging
+app_user: www-data
+ansible_user: ubuntu

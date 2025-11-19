@@ -1,0 +1,68 @@
+# ===============================
+# Backend Deployment Tasks
+# ===============================
+
+- name: Ensure backend_root exists
+  file:
+    path: "{{ backend_root }}"
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: '0755'
+
+- name: Ensure /home/{{ ansible_user }}/.ssh exists
+  file:
+    path: "/home/{{ ansible_user }}/.ssh"
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: '0700'
+
+- name: Write temporary deploy key for backend git clone
+  copy:
+    content: "{{ deploy_private_key | trim }}"
+    dest: "/home/{{ ansible_user }}/.ssh/deploy_key_backend"
+    owner: "{{ ansible_user }}"
+    mode: '0600'
+
+- name: Clone backend repository using SSH key
+  git:
+    repo: "{{ backend_repo }}"
+    dest: "{{ backend_root }}/repo"
+    version: "{{ git_branch }}"
+    key_file: "/home/{{ ansible_user }}/.ssh/deploy_key_backend"
+    accept_hostkey: yes
+  become_user: "{{ ansible_user }}"
+
+- name: Build backend (Maven package)
+  command: mvn -DskipTests package
+  args:
+    chdir: "{{ backend_root }}/repo"
+  environment:
+    JAVA_HOME: /usr/lib/jvm/java-17-openjdk   # adjust if different version
+  become_user: "{{ ansible_user }}"
+
+- name: Copy produced JAR to release folder
+  shell: |
+    cp {{ backend_root }}/repo/target/*.jar {{ backend_root }}/{{ project_name }}-app.jar
+  args:
+    executable: /bin/bash
+
+- name: Deploy SystemD service for backend
+  template:
+    src: backend.service.j2
+    dest: "/etc/systemd/system/{{ project_name }}-backend.service"
+    mode: '0644'
+
+- name: Reload SystemD daemon
+  systemd:
+    daemon_reload: yes
+
+- name: Enable and start backend service
+  systemd:
+    name: "{{ project_name }}-backend"
+    enabled: yes
+    state: restarted
+
+- name: Remove temporary backend deploy key
+  file:
+    path: "/home/{{ ansible_user }}/.ssh/deploy_key_backend"
+    state: absent

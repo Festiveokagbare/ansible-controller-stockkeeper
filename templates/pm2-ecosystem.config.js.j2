@@ -1,0 +1,18 @@
+module.exports = {
+  apps: [
+    {
+      name: "{{ project_name }}-frontend-{{ env_name }}",
+      script: "serve",
+      args: "-s {{ frontend_root }}/current -l {{ frontend_port }}",
+      cwd: "{{ frontend_root }}/current",
+      env: {
+        NODE_ENV: "{{ env_name }}"
+      },
+      output: "{{ frontend_root }}/logs/frontend.stdout.log",
+      error: "{{ frontend_root }}/logs/frontend.stderr.log",
+      instances: 1,
+      exec_mode: "fork",
+      autorestart: true
+    }
+  ]
+};

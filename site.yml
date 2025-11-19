@@ -1,0 +1,16 @@
+---
+- name: Deploy stockkeeper application (single playbook for staging & prod)
+  hosts: all
+  become: true
+  gather_facts: yes
+
+  vars_files:
+    - inventories/group_vars/all/vault.yml  # contains encrypted deploy key
+
+  roles:
+    - common       # installs base packages, creates users & directories
+    - frontend     # deploys React frontend with PM2
+    - backend      # deploys Java backend with systemd
+    - nginx        # sets up Nginx reverse proxy & log dirs
+    - certbot      # installs Certbot, generates SSL, sets renew cron
+    - cloudwatch   # configures CloudWatch agent & log streaming

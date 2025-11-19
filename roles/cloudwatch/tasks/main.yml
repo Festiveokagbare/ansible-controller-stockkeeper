@@ -1,0 +1,27 @@
+---
+# ===============================
+# CloudWatch Agent Setup
+# ===============================
+
+- name: Install amazon-cloudwatch-agent package (Ubuntu)
+  apt:
+    name: amazon-cloudwatch-agent
+    state: present
+    update_cache: yes
+
+- name: Render CloudWatch agent configuration
+  template:
+    src: cloudwatch-config.json.j2
+    dest: /opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Start/Configure CloudWatch Agent with rendered config
+  command: >
+    /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl
+    -a fetch-config -m ec2
+    -c file:/opt/aws/amazon-cloudwatch-agent/etc/amazon-cloudwatch-agent.json -s
+  register: cw_start
+  changed_when: "'already running' not in cw_start.stdout"
+  failed_when: cw_start.rc != 0

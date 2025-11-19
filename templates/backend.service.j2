@@ -1,0 +1,17 @@
+[Unit]
+Description={{ project_name }} backend service ({{ env_name }})
+After=network.target
+
+[Service]
+User={{ app_user }}
+WorkingDirectory={{ backend_root }}
+ExecStart=/usr/bin/java -jar {{ backend_root }}/{{ project_name }}-app.jar --server.port={{ backend_port }}
+SuccessExitStatus=143
+Restart=always
+RestartSec=5s
+StandardOutput=file:{{ backend_root }}/logs/backend.stdout.log
+StandardError=file:{{ backend_root }}/logs/backend.stderr.log
+EnvironmentFile=-{{ backend_root }}/.env
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,28 @@
+---
+# ===============================
+# Certbot SSL Setup
+# ===============================
+
+- name: Install Certbot and Nginx plugin
+  apt:
+    name:
+      - certbot
+      - python3-certbot-nginx
+    state: present
+    update_cache: yes
+
+- name: Obtain/renew certificate via Certbot (non-interactive)
+  command: >
+    certbot --nginx --agree-tos --redirect --non-interactive
+    --email "{{ certbot_email }}" -d "{{ domain_name }}"
+  register: certbot_run
+  changed_when: "'Congratulations' in certbot_run.stdout"
+  failed_when: certbot_run.rc not in [0,1]
+
+- name: Ensure cronjob for Certbot auto-renew exists
+  cron:
+    name: "certbot renew"
+    job: "/usr/bin/certbot renew --quiet --deploy-hook 'systemctl reload nginx'"
+    minute: 0
+    hour: 3
+    user: root

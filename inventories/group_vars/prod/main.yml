@@ -1,0 +1,14 @@
+env_name: prod
+project_name: momento
+domain_name: 3.85.193.160
+certbot_email: festiveokotieboh@gmail.com
+git_branch: main
+frontend_repo: https://github.com/hngprojects/stock-keeping-app-FE
+backend_repo: https://github.com/hngprojects/stock-keeping-app-BE
+frontend_port: 3000
+backend_port: 8080
+frontend_root: /var/www/{{ project_name }}/frontend
+backend_root: /var/www/{{ project_name }}/backend
+cloudwatch_env: prod
+app_user: www-data
+ansible_user: ubuntu
